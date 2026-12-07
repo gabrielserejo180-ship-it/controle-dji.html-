@@ -109,10 +109,9 @@ function enviar(cmd, origem){
   $('last').textContent = NOMES[cmd] || cmd;
   if (navigator.vibrate) navigator.vibrate(cmd === 'parar' ? [80,40,80] : 40);
   const base = $('url').value.trim();
-  // Image() evita bloqueio de CORS; o MacroDroid só precisa receber a chamada
-  const img = new Image();
-  img.onerror = img.onload = () => {};
-  img.src = `${base}?cmd=${cmd}&t=${agora}`;
+  // no-cors evita bloqueio; no-store evita cache sem precisar de parâmetro extra
+  // Assim o MacroDroid recebe exatamente "cmd=subir" e pode comparar com "="
+  fetch(`${base}?cmd=${cmd}`, { mode:'no-cors', cache:'no-store' }).catch(err => log('Falha ao enviar: ' + err.message));
   log(`${origem} → ${cmd}`);
 }
 
@@ -124,7 +123,7 @@ $('save').onclick = () => { store.set('dv_url', $('url').value.trim()); store.se
 $('test').onclick = async () => {
   const base = $('url').value.trim();
   try {
-    await fetch(`${base}?cmd=teste&t=${Date.now()}`, { mode:'no-cors' });
+    await fetch(`${base}?cmd=teste`, { mode:'no-cors', cache:'no-store' });
     log('Teste enviado — veja se o pop-up "cmd=teste" apareceu');
   } catch(e) {
     log('Falha no teste: ' + e.message);
