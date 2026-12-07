@@ -1,341 +1,180 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Controle DJI</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Drone Voz</title>
 <style>
-/* VOICE: painel de teste de campo, direto e legível ao sol
-   IDEA: um rádio de cockpit — um botão grande, uma luz de estado, uma alavanca de emergência
-   PICTURE: o próprio botão de microfone com o anel de escuta
-   COLOUR and TYPE: grafite, verde de estado, vermelho de emergência; Inter/sistema
-   LAYOUT: uma coluna; cabe num painel flutuante de 320px */
-:root{color-scheme:dark;--bg:#0f1417;--card:#182026;--line:#2a343c;--ink:#eef2f4;--mut:#93a1ab;--ok:#2fd27a;--warn:#ffb020;--bad:#ff4b4b;--acc:#3aa0ff}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-button,select,input{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#3fb950;--bad:#f85149}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,sans-serif;padding:16px;max-width:520px;margin:auto}
+  h1{font-size:20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  #status{font-size:12px;padding:4px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+  #status.on{color:var(--ok);border-color:var(--ok)}
+  #mic{width:100%;padding:22px;font-size:20px;font-weight:700;border:0;border-radius:16px;background:var(--acc);color:#fff;margin-bottom:10px}
+  #mic.on{background:var(--ok);animation:p 1.4s infinite}
+  @keyframes p{50%{opacity:.75}}
+  #heard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;font-size:16px;margin-bottom:10px;color:var(--mut)}
+  #last{font-size:28px;font-weight:800;text-align:center;margin:6px 0 12px;letter-spacing:1px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .grid button{padding:16px 4px;font-size:15px;font-weight:600;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+  .grid button:active{background:var(--acc)}
+  #stop{width:100%;padding:24px;font-size:24px;font-weight:900;border:0;border-radius:16px;background:var(--bad);color:#fff;margin-bottom:14px}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:600}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:15px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+  #log{font-family:monospace;font-size:12px;color:var(--mut);max-height:160px;overflow:auto;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<style>
-.wrap{max-width:520px;margin:0 auto;padding:12px 12px 24px;display:grid;gap:10px}
-.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.top h1{font-size:18px;margin:0;flex:1}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
-.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:var(--mut)}
-.checks span{display:flex;align-items:center;gap:6px}
-</style>
-<div class="wrap">
-  <div class="top">
-    <h1>Controle DJI</h1>
-    <span class="pill" id="modePill"><span class="dot" id="modeDot"></span><span id="modeTxt">Sem ponte</span></span>
-  </div>
+<h1>🚁 Drone Voz <span id="status">parado</span></h1>
 
-  <div class="card">
-    <div class="checks" id="checks"></div>
-    <div style="font-size:12px;color:var(--mut);margin-top:6px" id="fgTxt"></div>
-  </div>
+<button id="mic">🎙️ Ativar voz</button>
+<div id="heard">Fale: subir, descer, frente, trás, esquerda, direita, parar…</div>
+<div id="last">—</div>
 
-<style>
-.mic{display:grid;place-items:center;padding:6px 0 2px}
-#micBtn{width:148px;height:148px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#4bb1ff,#1565c0);box-shadow:0 10px 30px #0008,inset 0 2px 0 #ffffff40;display:grid;place-items:center;cursor:pointer;position:relative}
-#micBtn svg{width:58px;height:58px}
-#micBtn.on{background:radial-gradient(circle at 35% 30%,#5df0a0,#14904d)}
-#micBtn.on::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--ok);animation:pulse 1.2s ease-out infinite}
-@keyframes pulse{from{opacity:1;transform:scale(.92)}to{opacity:0;transform:scale(1.15)}}
-#micBtn:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.heard{text-align:center;min-height:46px}
-.heard .t{font-size:13px;color:var(--mut);min-height:20px;overflow-wrap:anywhere}
-.heard .c{font-size:26px;font-weight:800;letter-spacing:.5px}
-.res{text-align:center;font-size:14px;padding:8px;border-radius:10px;background:#0b1013;border:1px solid var(--line)}
-.res.ok{border-color:var(--ok);color:var(--ok)}.res.bad{border-color:var(--bad);color:var(--bad)}.res.warn{border-color:var(--warn);color:var(--warn)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.sw{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;flex:1}
-.sw input{width:22px;height:22px;accent-color:var(--ok)}
-#stopBtn{width:100%;min-height:64px;border:0;border-radius:14px;background:var(--bad);color:#fff;font-size:20px;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 6px 18px #ff4b4b40}
-#stopBtn:active{transform:scale(.98)}
-</style>
-  <div class="card mic">
-    <button id="micBtn" aria-label="Ativar microfone">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
-    </button>
-    <div class="heard" style="margin-top:10px">
-      <div class="t" id="heardTxt">Toque no microfone e fale um comando</div>
-      <div class="c" id="cmdTxt">—</div>
-    </div>
-  </div>
-  <div class="res" id="resBox">Aguardando</div>
-  <div class="card row">
-    <label class="sw"><input type="checkbox" id="contChk"> Escuta contínua</label>
-    <label class="sw"><input type="checkbox" id="armChk"> Armar comandos</label>
-  </div>
-  <button id="stopBtn">PARAR / EMERGÊNCIA</button>
-
-<style>
-details.card summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
-.grid label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-select,input[type=number],input[type=text]{background:#0b1013;border:1px solid var(--line);border-radius:10px;padding:9px;min-height:44px;font-size:16px;width:100%}
-.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#222c33;cursor:pointer}
-.cmds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.cmds .btn{padding:0 4px;font-size:14px}
-ol.log{list-style:none;margin:8px 0 0;padding:0;font:12px/1.4 ui-monospace,Menlo,monospace;max-height:220px;overflow:auto}
-ol.log li{padding:4px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-ol.log .ok{color:var(--ok)}ol.log .bad{color:var(--bad)}ol.log .warn{color:var(--warn)}
-.note{font-size:12px;color:var(--mut);margin:8px 0 0}
-</style>
-  <details class="card" id="cfgBox">
-    <summary>Ajustes de teste</summary>
-    <div class="grid">
-      <label>Ponte
-        <select id="bridgeSel"><option value="macro">MacroDroid (local)</option><option value="sim">Simulação</option><option value="auto">App próprio (futuro)</option></select></label>
-      <label style="grid-column:1/-1">Endereço do MacroDroid
-        <span class="row"><input type="text" id="urlIn" value="http://127.0.0.1:8080/dji" style="flex:1"><button class="btn" id="pingBtn" type="button">Testar</button></span></label>
-      <label>Reconhecimento
-        <select id="speechSel"><option value="online">Online (Google)</option><option value="offline">Offline (no aparelho)</option></select></label>
-      <label>Duração do pulso (ms)<input type="number" id="durIn" min="200" max="3000" step="100" value="800"></label>
-      <label>Intensidade do stick (%)<input type="number" id="intIn" min="10" max="100" step="5" value="50"></label>
-      <label>Esquerda/Direita
-        <select id="latSel"><option value="roll">Deslocar de lado</option><option value="yaw">Girar no eixo</option></select></label>
-      <label>Calibração
-        <button class="btn" id="calBtn" type="button">Calibrar sticks</button></label>
-    </div>
-    <p class="note">Teste sem voz (mesmo fluxo de segurança):</p>
-    <div class="cmds" id="cmdBtns"></div>
-    <div class="row" style="margin-top:8px"><input type="text" id="typeIn" placeholder="Digite uma frase, ex.: sobe" style="flex:1"><button class="btn" id="typeBtn" type="button">Testar</button></div>
-  </details>
-
-  <details class="card">
-    <summary>Como ligar ao DJI Fly (MacroDroid)</summary>
-    <ol class="note" style="padding-left:18px;font-size:13px;color:var(--ink)">
-      <li>Instale o <b>MacroDroid</b> (Play Store, grátis) e ative o serviço de acessibilidade dele quando ele pedir.</li>
-      <li>Descubra as coordenadas dos joysticks: Opções do desenvolvedor &gt; <b>Localização do ponteiro</b>. Abra o DJI Fly na tela de voo e anote X/Y do centro do stick esquerdo e do direito. Desligue a opção depois.</li>
-      <li>Crie uma variável global de texto chamada <code>cmd</code>. Depois crie <b>uma</b> macro com gatilho <b>HTTP Server Request</b> e identificador <code>dji</code>. Veja a porta em “HTTP Server Settings” e ajuste o endereço acima se não for 8080. O <code>?cmd=…</code> que este HTML envia preenche a variável sozinho.</li>
-      <li>Ações: um bloco <b>Se</b> para cada valor de <code>cmd</code> (subir, descer, avancar, recuar, esquerda, direita, parar, ping). Dentro de cada um: <b>Interação com a interface &gt; Gesto</b>, do centro do stick até ~60 px na direção, com a duração do pulso (ex.: 800 ms).<br>
-        Use o stick que tem o rótulo do movimento (no DJI Fly do Neo: esquerdo = P/ frente, P/ trás e giro; direito = P/ cima, P/ baixo e Vai p/ esquerda/direita) · parar = toque curto no centro do stick esquerdo · ping = nenhuma ação.</li>
-      <li>Abra este HTML no Chrome e deixe o Chrome em <b>tela dividida</b> ou <b>janela pop-up</b> junto com o DJI Fly (o microfone do navegador só funciona com a página visível). Se o Chrome pedir acesso à rede local, permita.</li>
-      <li>Toque em <b>Testar</b>. Com resposta OK, arme e fale.</li>
-    </ol>
-    <p class="note">O MacroDroid não devolve a telemetria do drone: “entregue” quer dizer que o pedido chegou à macro, não que o Neo se moveu. Mantenha o controle manual à mão.</p>
-  </details>
-
-  <details class="card" open>
-    <summary>Registro</summary>
-    <ol class="log" id="log"></ol>
-  </details>
+<div class="grid">
+  <button data-c="esquerda">⬅ Esquerda</button>
+  <button data-c="subir">⬆ Subir</button>
+  <button data-c="direita">Direita ➡</button>
+  <button data-c="recuar">↩ Trás</button>
+  <button data-c="descer">⬇ Descer</button>
+  <button data-c="avancar">Frente ↪</button>
 </div>
+<button id="stop">■ PARAR</button>
+
+<details>
+  <summary>⚙️ Configurações</summary>
+  <label>Endereço do MacroDroid</label>
+  <input id="url" value="http://127.0.0.1:8080/dji">
+  <label>Intervalo mínimo entre comandos iguais (ms)</label>
+  <input id="gap" type="number" value="1200">
+  <div class="row">
+    <button id="save">Salvar</button>
+    <button id="test">Testar conexão</button>
+  </div>
+</details>
+
+<details open>
+  <summary>📋 Registro</summary>
+  <div id="log"></div>
+</details>
 
 <script>
-{
-const $=id=>document.getElementById(id);
-const CMDS={subir:'SUBIR',descer:'DESCER',avancar:'AVANÇAR',recuar:'RECUAR',esquerda:'ESQUERDA',direita:'DIREITA',parar:'PARAR'};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { return localStorage.getItem(k) ?? d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+};
+$('url').value = store.get('dv_url', $('url').value);
+$('gap').value = store.get('dv_gap', $('gap').value);
 
-/* ---------- Interpretação de comandos (pt-BR) ---------- */
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const STOP_RE=/\b(parar|pare|parado|stop|chega|freia|frear|emergencia|segura|espera|aborta|abortar)\b/;
-const NEG_RE=/\b(nao|nunca|jamais)\b/;
-const RULES=[
-  ['subir',/\b(subir|sobe|suba|sobir|levanta|levantar|eleva|pra cima|para cima|cima)\b/],
-  ['descer',/\b(descer|desce|desca|abaixa|abaixar|baixa|pra baixo|para baixo|baixo)\b/],
-  ['avancar',/\b(avancar|avanca|avance|frente|adiante)\b/],
-  ['recuar',/\b(recuar|recua|recue|tras|atras|volta|voltar|re)\b/],
-  ['esquerda',/\b(esquerda|esquerdo)\b/],
-  ['direita',/\b(direita|direito)\b/]
+function log(msg){
+  const t = new Date().toLocaleTimeString('pt-BR');
+  $('log').textContent = `[${t}] ${msg}\n` + $('log').textContent.slice(0, 4000);
+}
+
+// Palavras faladas -> comando enviado ao MacroDroid
+const MAPA = [
+  ['parar',    ['parar','para','pare','stop','chega','fica','parado']],
+  ['subir',    ['subir','sobe','suba','cima','decolar']],
+  ['descer',   ['descer','desce','desca','baixo','pousar']],
+  ['avancar',  ['frente','avancar','avanca','avance','vai']],
+  ['recuar',   ['tras','recuar','recua','volta','voltar','re']],
+  ['esquerda', ['esquerda']],
+  ['direita',  ['direita']]
 ];
-function parse(text){
-  const t=norm(text);
-  if(!t) return {cmd:null,why:'vazio'};
-  if(STOP_RE.test(t)||t==='para') return {cmd:'parar'};
-  if(NEG_RE.test(t)) return {cmd:null,why:'frase com negação ignorada'};
-  const hits=RULES.filter(([,re])=>re.test(t)).map(([c])=>c);
-  if(hits.length===1) return {cmd:hits[0]};
-  if(hits.length>1) return {cmd:null,why:'ambíguo: '+hits.join(' + ')};
-  return {cmd:null,why:'não reconhecido'};
-}
+const NOMES = {subir:'SUBIR',descer:'DESCER',avancar:'FRENTE',recuar:'TRÁS',esquerda:'ESQUERDA',direita:'DIREITA',parar:'PARAR'};
 
-/* ---------- Estado e persistência ---------- */
-const st={mode:'none',native:null,armed:false,listening:false,cont:false,busy:null,seq:0,handledFinal:false};
-const store={get(k,d){try{const v=localStorage.getItem('cdji_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cdji_'+k,JSON.stringify(v))}catch(e){}}};
-['durIn','intIn','latSel','speechSel','bridgeSel'].forEach(id=>{const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>{store.set(id,$(id).value);if(id==='speechSel'&&bridge())try{bridge().setSpeechMode($(id).value)}catch(e){}if(id==='bridgeSel')detect()})});
-$('contChk').checked=store.get('cont',false);st.cont=$('contChk').checked;
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z ]/g,' ');
 
-/* ---------- Registro ---------- */
-function log(msg,cls){
-  const li=document.createElement('li');
-  const d=new Date();li.className=cls||'';
-  li.textContent=d.toLocaleTimeString('pt-BR')+' '+msg;
-  $('log').prepend(li);while($('log').children.length>80)$('log').lastChild.remove();
-}
-function result(msg,cls){const b=$('resBox');b.textContent=msg;b.className='res '+(cls||'');log(msg,cls)}
-
-/* ---------- Ponte com o app Android ---------- */
-const bridge=()=>window.ControleDJIBridge||null;
-function detect(){
-  const pref=$('bridgeSel').value;
-  if(pref==='macro'){st.mode='macro'}
-  else if(pref!=='sim'&&bridge()){st.mode='android';try{st.native=JSON.parse(bridge().getStatus())}catch(e){st.native=null}}
-  else if(pref==='sim'){st.mode='sim'}
-  else st.mode='none';
-  render();
-}
-function nativeOk(){
-  const n=st.native||{};
-  return {service:!!n.service,calibrated:!!n.calibrated,dji:!!n.djiFlyAtivo,link:n.linkHint!=='possivel_desconectado',speech:!!n.speechAvailable};
-}
-function canMove(){
-  if(!st.armed) return 'Comandos desarmados';
-  if(st.mode==='sim') return '';
-  if(st.mode==='macro') return st.macroOk&&Date.now()-st.macroAt<20000?'':'MacroDroid sem resposta recente — toque em Testar';
-  if(st.mode!=='android') return 'Sem ponte configurada';
-  const k=nativeOk();
-  if(!k.service) return 'Serviço de acessibilidade inativo';
-  if(!k.calibrated) return 'Sticks não calibrados';
-  if(!k.dji) return 'DJI Fly não está em primeiro plano';
-  if(!k.link) return 'DJI Fly indica possível desconexão';
-  return '';
-}
-function render(){
-  const m=st.mode, dot=$('modeDot');
-  $('modeTxt').textContent=m==='android'?'App Android':m==='sim'?'Simulação':m==='macro'?'MacroDroid':'Sem ponte';
-  dot.className='dot '+(m==='android'||(m==='macro'&&st.macroOk)?'ok':m==='sim'||m==='macro'?'warn':'bad');
-  const k=nativeOk(), sp=!!(window.SpeechRecognition||window.webkitSpeechRecognition)||k.speech;
-  const items=m==='android'
-    ?[['Acessibilidade',k.service],['Sticks calibrados',k.calibrated],['DJI Fly à frente',k.dji],['Sinal no DJI Fly',k.link?null:false],['Voz',sp],['Armado',st.armed]]
-    :m==='macro'?[['Voz disponível',sp],['MacroDroid responde',!!st.macroOk],['Armado',st.armed],['DJI Fly à frente',null]]
-    :[['Voz disponível',sp],['Armado',st.armed],['Modo',m==='sim'?'sim':false]];
-  $('checks').innerHTML=items.map(([n,v])=>`<span><i class="dot ${v===null?'':v?'ok':'bad'}"></i>${n}${v===null?' (não verificável)':''}</span>`).join('');
-  $('fgTxt').textContent=m==='android'&&st.native?('App em primeiro plano: '+(st.native.foreground||'?')):m==='sim'?'Simulação: nada é enviado ao drone.':m==='macro'?'Deixe o DJI Fly visível na tela de voo; o MacroDroid toca nos joysticks dele.':'Escolha uma ponte em Ajustes de teste.';
-  $('micBtn').classList.toggle('on',st.listening);
-  $('micBtn').setAttribute('aria-label',st.listening?'Parar microfone':'Ativar microfone');
-}
-
-/* ---------- Execução com segurança ---------- */
-const pending={};
-function execute(cmd,src){
-  $('cmdTxt').textContent=CMDS[cmd];
-  if(cmd==='parar') return emergency(src);
-  const block=canMove();
-  if(block){result('Bloqueado: '+block+' — '+CMDS[cmd]+' não enviado','warn');return}
-  const id='c'+(++st.seq), dur=+$('durIn').value||800, inten=+$('intIn').value||50, lat=$('latSel').value;
-  pending[id]={cmd,t:Date.now()};st.busy=id;
-  result('Enviando '+CMDS[cmd]+'…','');
-  if(st.mode==='macro'){
-    macroSend(cmd,dur).then(()=>window.ControleDJI.onResult({id,ok:true,stage:'macro_entregue',message:''}))
-      .catch(e=>{st.macroOk=false;render();window.ControleDJI.onResult({id,ok:false,stage:'erro',message:'MacroDroid não respondeu ('+e.message+')'})});
-    return;
+function achar(texto){
+  const palavras = norm(texto).split(/\s+/).filter(Boolean);
+  // olha da última palavra para trás: vale o comando mais recente
+  for (let i = palavras.length - 1; i >= 0; i--) {
+    for (const [cmd, lista] of MAPA) if (lista.includes(palavras[i])) return cmd;
   }
-  if(st.mode==='sim'){
-    setTimeout(()=>window.ControleDJI.onResult({id,ok:st.busy===id,stage:st.busy===id?'simulado':'cancelado',message:''}),dur);
-    return;
-  }
-  try{const ok=bridge().execute(id,cmd,dur,inten,lat);if(ok===false)window.ControleDJI.onResult({id,ok:false,stage:'recusado',message:'o app recusou o envio'})}
-  catch(e){window.ControleDJI.onResult({id,ok:false,stage:'erro',message:String(e)})}
-}
-function emergency(src){
-  $('cmdTxt').textContent='PARAR';
-  st.busy=null;Object.keys(pending).forEach(k=>delete pending[k]);
-  if(st.mode==='android'){try{bridge().emergencyStop()}catch(e){result('Falha ao enviar PARAR: '+e,'bad');return}}
-  if(st.mode==='macro'){
-    result('Enviando PARAR…','warn');
-    macroSend('parar',0).then(()=>result('PARAR entregue ao MacroDroid — confira o drone','ok'))
-      .catch(e=>result('PARAR NÃO entregue ('+e.message+') — use o controle manual!','bad'));
-    if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}
-    return;
-  }
-  result('PARAR enviado'+(src?' ('+src+')':'')+' — sticks liberados','ok');
-  if(navigator.vibrate)try{navigator.vibrate(120)}catch(e){}
+  return null;
 }
 
-/* ---------- Ponte MacroDroid (servidor HTTP local no próprio celular) ---------- */
-// no-cors: não lemos a resposta; a promessa só falha se o servidor não existir/não responder.
-function macroSend(cmd,dur){
-  const base=$('urlIn').value.trim();
-  const url=base+(base.includes('?')?'&':'?')+'cmd='+encodeURIComponent(cmd)+'&dur='+(dur|0)+'&t='+Date.now();
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),2500);
-  return fetch(url,{mode:'no-cors',cache:'no-store',signal:ctl.signal})
-    .then(()=>{clearTimeout(to);st.macroOk=true;st.macroAt=Date.now()})
-    .catch(e=>{clearTimeout(to);throw new Error(e.name==='AbortError'?'tempo esgotado':'sem conexão')});
-}
-function macroPing(quiet){
-  return macroSend('ping',0).then(()=>{if(!quiet)result('MacroDroid respondeu','ok');render()})
-    .catch(e=>{st.macroOk=false;if(!quiet||st.armed)result('MacroDroid não respondeu: '+e.message,'bad');render()});
+let ultimo = { cmd:null, t:0 };
+function enviar(cmd, origem){
+  const agora = Date.now();
+  const gap = +$('gap').value || 1200;
+  if (cmd !== 'parar' && cmd === ultimo.cmd && agora - ultimo.t < gap) return;
+  ultimo = { cmd, t:agora };
+  $('last').textContent = NOMES[cmd] || cmd;
+  if (navigator.vibrate) navigator.vibrate(cmd === 'parar' ? [80,40,80] : 40);
+  const base = $('url').value.trim();
+  // Image() evita bloqueio de CORS; o MacroDroid só precisa receber a chamada
+  const img = new Image();
+  img.onerror = img.onload = () => {};
+  img.src = `${base}?cmd=${cmd}&t=${agora}`;
+  log(`${origem} → ${cmd}`);
 }
 
-/* ---------- Callbacks chamados pelo app nativo ---------- */
-window.ControleDJI={
-  onStatus(s){try{st.native=typeof s==='string'?JSON.parse(s):s;}catch(e){}render()},
-  onResult(r){
-    r=typeof r==='string'?JSON.parse(r):r;const p=pending[r.id];delete pending[r.id];if(st.busy===r.id)st.busy=null;
-    const name=p?CMDS[p.cmd]:'Comando', ms=p?(Date.now()-p.t)+' ms':'';
-    if(r.stage==='emergencia'){result(r.message||'PARAR confirmado pelo app','ok');return}
-    if(!p) return;
-    if(r.ok&&r.stage==='gesto_concluido') result(name+': gesto concluído no DJI Fly ('+ms+'). Confira o drone — o movimento não é confirmado pela telemetria.','ok');
-    else if(r.ok&&r.stage==='macro_entregue') result(name+': pedido entregue ao MacroDroid ('+ms+'). Confira o drone — o movimento não é confirmado.','ok');
-    else if(r.ok&&r.stage==='simulado') result(name+': executado na SIMULAÇÃO ('+ms+')','ok');
-    else if(r.stage==='cancelado') result(name+': interrompido','warn');
-    else result(name+': falhou — '+(r.message||r.stage),'bad');
-  },
-  onSpeech(e){e=typeof e==='string'?JSON.parse(e):e;heard(e.text,!!e.final)},
-  onSpeechState(e){e=typeof e==='string'?JSON.parse(e):e;st.listening=!!e.listening;if(e.error)log('Voz: '+e.error,'warn');render()}
+document.querySelectorAll('.grid button').forEach(b =>
+  b.addEventListener('click', () => enviar(b.dataset.c, 'botão')));
+$('stop').addEventListener('click', () => enviar('parar', 'botão'));
+
+$('save').onclick = () => { store.set('dv_url', $('url').value.trim()); store.set('dv_gap', $('gap').value); log('Configurações salvas'); };
+$('test').onclick = async () => {
+  const base = $('url').value.trim();
+  try {
+    await fetch(`${base}?cmd=teste&t=${Date.now()}`, { mode:'no-cors' });
+    log('Teste enviado — veja se o pop-up "cmd=teste" apareceu');
+  } catch(e) {
+    log('Falha no teste: ' + e.message);
+  }
 };
 
-/* ---------- Voz ---------- */
-function heard(text,final){
-  $('heardTxt').textContent='“'+text+'”';
-  const r=parse(text);
-  if(!final){ // parcial: só o PARAR age imediatamente
-    if(r.cmd==='parar'&&!st.handledFinal){st.handledFinal=true;execute('parar','voz')}
-    return;
-  }
-  const already=st.handledFinal;st.handledFinal=false;
-  if(r.cmd==='parar'&&already) return;
-  if(r.cmd) execute(r.cmd,'voz'); else {$('cmdTxt').textContent='—';log('Ignorado: '+r.why+' (“'+text+'”)','warn')}
-}
-const WSR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,wantOn=false;
-function webStart(){
-  if(!WSR){result('Este navegador não tem reconhecimento de voz. Use o Chrome no Android ou o app.','bad');return}
-  rec=new WSR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=st.cont;rec.maxAlternatives=1;
-  rec.onstart=()=>{st.listening=true;render()};
-  rec.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];heard(r[0].transcript,r.isFinal)}};
-  rec.onerror=ev=>{log('Voz: '+ev.error,'warn');if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){wantOn=false;result('Microfone bloqueado. Libere a permissão do navegador.','bad')}};
-  rec.onend=()=>{st.listening=false;render();if(wantOn&&st.cont)setTimeout(()=>{if(wantOn)try{rec.start()}catch(e){}},250)};
-  try{rec.start()}catch(e){log('Voz: '+e.message,'bad')}
-}
-function micToggle(){
-  const nb=bridge();
-  if(st.mode==='android'&&nb){
-    if(st.listening){nb.stopListening();st.listening=false}else{nb.setSpeechMode($('speechSel').value);nb.startListening(st.cont)}
-    render();return;
-  }
-  if(st.listening||wantOn){wantOn=false;try{rec&&rec.stop()}catch(e){}st.listening=false;render();return}
-  wantOn=true;webStart();
+// ---------- Reconhecimento de voz ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, ligado = false, ultimoInterim = '';
+
+if (!SR) {
+  $('mic').disabled = true;
+  $('mic').textContent = 'Navegador sem reconhecimento de voz';
+  log('Use o Chrome no Android');
+} else {
+  rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    const texto = r[0].transcript;
+    $('heard').textContent = texto;
+    // dispara já no resultado parcial para reduzir atraso
+    if (texto !== ultimoInterim) {
+      ultimoInterim = texto;
+      const cmd = achar(texto);
+      if (cmd) enviar(cmd, `voz "${texto.trim()}"`);
+    }
+    if (r.isFinal) ultimoInterim = '';
+  };
+  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') log('Erro de voz: ' + e.error); };
+  rec.onend = () => { if (ligado) setTimeout(() => { try { rec.start(); } catch(_){} }, 150); };
 }
 
-/* ---------- Eventos ---------- */
-$('micBtn').addEventListener('click',micToggle);
-$('stopBtn').addEventListener('click',()=>emergency('botão'));
-$('armChk').addEventListener('change',()=>{st.armed=$('armChk').checked;log(st.armed?'Comandos ARMADOS':'Comandos desarmados',st.armed?'warn':'');render()});
-$('contChk').addEventListener('change',()=>{st.cont=$('contChk').checked;store.set('cont',st.cont);if(st.listening){micToggle();setTimeout(micToggle,300)}});
-$('calBtn').addEventListener('click',()=>{if(st.mode==='android'){bridge().startCalibration();log('Calibração iniciada no app')}else result('A calibração só existe dentro do app Android','warn')});
-$('cmdBtns').innerHTML=Object.keys(CMDS).map(c=>`<button class="btn" type="button" data-c="${c}">${CMDS[c]}</button>`).join('');
-$('cmdBtns').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c)execute(c.dataset.c,'botão')});
-const typed=()=>{const v=$('typeIn').value;$('heardTxt').textContent='“'+v+'”';const r=parse(v);if(r.cmd)execute(r.cmd,'texto');else result('Não interpretado: '+r.why,'warn')};
-$('typeBtn').addEventListener('click',typed);$('typeIn').addEventListener('keydown',e=>{if(e.key==='Enter')typed()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&st.armed&&st.mode!=='android'){$('armChk').checked=false;st.armed=false;log('Desarmado: página saiu da tela','warn');render()}});
-
-$('pingBtn').addEventListener('click',()=>macroPing(false));
-$('urlIn').addEventListener('change',()=>{store.set('urlIn',$('urlIn').value);st.macroOk=false;render()});
-{const u=store.get('urlIn',null);if(u)$('urlIn').value=u}
-$('armChk').addEventListener('change',()=>{if(st.armed&&st.mode==='macro')macroPing(true)});
-setInterval(()=>{if(st.mode==='macro'&&st.armed)macroPing(true)},8000);
-detect();
-setInterval(()=>{if(st.mode==='android'&&bridge()){try{st.native=JSON.parse(bridge().getStatus());render()}catch(e){}}},1500);
-log('Pronto. Modo: '+$('modeTxt').textContent);
+function setUI(){
+  $('mic').classList.toggle('on', ligado);
+  $('mic').textContent = ligado ? '🎙️ Ouvindo… (toque para desligar)' : '🎙️ Ativar voz';
+  $('status').classList.toggle('on', ligado);
+  $('status').textContent = ligado ? 'ouvindo' : 'parado';
 }
+$('mic').onclick = () => {
+  if (!rec) return;
+  ligado = !ligado;
+  if (ligado) { try { rec.start(); } catch(_){} log('Voz ativada'); }
+  else { rec.stop(); log('Voz desativada'); }
+  setUI();
+};
 </script>
 </body>
 </html>
