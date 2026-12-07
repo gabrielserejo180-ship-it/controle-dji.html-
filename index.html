@@ -116,7 +116,7 @@ ol.log .ok{color:var(--ok)}ol.log .bad{color:var(--bad)}ol.log .warn{color:var(-
       <li>Descubra as coordenadas dos joysticks: Opções do desenvolvedor &gt; <b>Localização do ponteiro</b>. Abra o DJI Fly na tela de voo e anote X/Y do centro do stick esquerdo e do direito. Desligue a opção depois.</li>
       <li>Crie uma variável global de texto chamada <code>cmd</code>. Depois crie <b>uma</b> macro com gatilho <b>HTTP Server Request</b> e identificador <code>dji</code>. Veja a porta em “HTTP Server Settings” e ajuste o endereço acima se não for 8080. O <code>?cmd=…</code> que este HTML envia preenche a variável sozinho.</li>
       <li>Ações: um bloco <b>Se</b> para cada valor de <code>cmd</code> (subir, descer, avancar, recuar, esquerda, direita, parar, ping). Dentro de cada um: <b>Interação com a interface &gt; Gesto</b>, do centro do stick até ~60 px na direção, com a duração do pulso (ex.: 800 ms).<br>
-        Subir/descer = stick esquerdo ↑/↓ · avançar/recuar = stick direito ↑/↓ · esquerda/direita = stick direito ←/→ · parar = toque curto no centro do stick esquerdo · ping = nenhuma ação.</li>
+        Use o stick que tem o rótulo do movimento (no DJI Fly do Neo: esquerdo = P/ frente, P/ trás e giro; direito = P/ cima, P/ baixo e Vai p/ esquerda/direita) · parar = toque curto no centro do stick esquerdo · ping = nenhuma ação.</li>
       <li>Abra este HTML no Chrome e deixe o Chrome em <b>tela dividida</b> ou <b>janela pop-up</b> junto com o DJI Fly (o microfone do navegador só funciona com a página visível). Se o Chrome pedir acesso à rede local, permita.</li>
       <li>Toque em <b>Testar</b>. Com resposta OK, arme e fale.</li>
     </ol>
